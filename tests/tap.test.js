@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { createTapServer } = require('../server/server');
-const { makeSpriteDriver, computeReactionTiming, pickInitialStates, nextHourlyState, HOUR_MS, REST_STATES } = require('../web/cast.js');
+const { makeSpriteDriver, computeReactionTiming, pickInitialStates, makeLineDeck, REST_STATES } = require('../web/cast.js');
 const { validId, monotonic, counterEndpoint, retryAfter } = require('../web/hits.js');
 
 function httpReq({ port, host = '127.0.0.1', method = 'GET', path: reqPath = '/', headers = {}, body = null }) {
@@ -43,6 +43,10 @@ test('Suite 1: Static security rules, CSP, >=14px typography floor & 26 cast ass
   assert.equal(castJs.includes('innerHTML'), false, 'Zero innerHTML in cast.js');
   assert.equal(castJs.includes('pointerenter'), false, 'Zero pointerenter state changes on hover');
   assert.equal(castJs.includes('pointermove'), false, 'Zero pointermove tilt changes before click');
+  assert.equal(castJs.includes('HOUR_MS'), false, '1-hour timer removed');
+  assert.equal(castJs.includes('setInterval'), false, 'No periodic state timer');
+  assert.equal(castJs.includes('Usage limit reached：本轮挨打额度已耗尽'), true);
+  assert.equal(castJs.includes('我是算力之耻'), true);
   assert.equal(hitsJs.includes('innerHTML'), false, 'Zero innerHTML in hits.js');
   assert.equal(themeJs.includes('innerHTML'), false, 'Zero innerHTML in theme.js');
   assert.equal(html.includes('data-cast-variant="b"'), true);
@@ -77,12 +81,12 @@ test('Suite 1: Static security rules, CSP, >=14px typography floor & 26 cast ass
 });
 
 // Suite 2: Sprite driver transitions (24 frames, doze, panic, progressive stun delay & Variant A fallback)
-test('Suite 2: makeSpriteDriver 24-frame pose state machine, 1h rotation & progressive stun cap', () => {
-  assert.equal(HOUR_MS, 3_600_000);
+test('Suite 2: makeSpriteDriver 24-frame pose state machine, random distinct states, line deck & progressive stun cap', () => {
   assert.deepEqual([...pickInitialStates(() => 0.42)].sort(), [...REST_STATES].sort());
-  assert.equal(nextHourlyState('idle'), 'doze');
-  assert.equal(nextHourlyState('watch'), 'doze');
-  assert.ok(['idle', 'watch'].includes(nextHourlyState('doze')));
+  const deck = makeLineDeck(['A', 'B', 'C']);
+  const firstRound = [deck(), deck(), deck()];
+  assert.deepEqual([...firstRound].sort(), ['A', 'B', 'C']);
+  assert.notEqual(deck(), firstRound[2]);
   assert.equal(computeReactionTiming(1, 1, false).counterAt, 1150);
   assert.equal(computeReactionTiming(5, 2, false).counterAt, 2110);
   assert.equal(computeReactionTiming(8, 3, false).counterAt, 2830);
