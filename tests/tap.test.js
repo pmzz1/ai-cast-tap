@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { createTapServer } = require('../server/server');
-const { makeSpriteDriver, FRAME_TIME } = require('../web/cast.js');
+const { makeSpriteDriver, computeReactionTiming } = require('../web/cast.js');
 const { validId, monotonic, counterEndpoint, retryAfter } = require('../web/hits.js');
 
 function httpReq({ port, host = '127.0.0.1', method = 'GET', path: reqPath = '/', headers = {}, body = null }) {
@@ -74,8 +74,14 @@ test('Suite 1: Static security rules, CSP, >=14px typography floor & 26 cast ass
   }
 });
 
-// Suite 2: Sprite driver transitions (24 frames, doze, panic, and Variant A fallback)
-test('Suite 2: makeSpriteDriver 24-frame pose state machine & Variant A/B behavior', () => {
+// Suite 2: Sprite driver transitions (24 frames, doze, panic, progressive stun delay & Variant A fallback)
+test('Suite 2: makeSpriteDriver 24-frame pose state machine & progressive stun-to-counter cap', () => {
+  assert.equal(computeReactionTiming(1, 1, false).counterAt, 1150);
+  assert.equal(computeReactionTiming(5, 2, false).counterAt, 2110);
+  assert.equal(computeReactionTiming(8, 3, false).counterAt, 2830);
+  assert.equal(computeReactionTiming(15, 3, false).counterAt, 3200);
+  assert.equal(computeReactionTiming(50, 3, false).counterAt, 3200);
+
   function makeFakeStage(framesList) {
     const imgs = framesList.map((state) => ({
       dataset: { castFrame: state },
@@ -116,13 +122,14 @@ test('Suite 2: makeSpriteDriver 24-frame pose state machine & Variant A/B behavi
   drvB.doze(false);
   assert.equal(stageB.dataset.frame, 'idle');
 
-  drvB.play(false, 'right', 3);
+  const tB = drvB.play(false, 'right', 3, 20);
+  assert.equal(tB.counterAt, 3200);
   assert.equal(stageB.dataset.frame, 'hit-right');
-  clkB.flushByDelay(FRAME_TIME.panicDizzyAt);
+  clkB.flushByDelay(tB.dizzyAt);
   assert.equal(stageB.dataset.frame, 'panic');
-  clkB.flushByDelay(FRAME_TIME.panicCounterAt);
+  clkB.flushByDelay(tB.counterAt);
   assert.equal(stageB.dataset.frame, 'counter');
-  clkB.flushByDelay(FRAME_TIME.panicIdleAt);
+  clkB.flushByDelay(tB.idleAt);
   assert.equal(stageB.dataset.frame, 'idle');
   assert.deepEqual(phasesB, ['hit', 'panic', 'counter', 'idle']);
 
@@ -132,8 +139,9 @@ test('Suite 2: makeSpriteDriver 24-frame pose state machine & Variant A/B behavi
   const drvA = makeSpriteDriver(stageA, clkA.timers, { initialVariant: 'a' });
   drvA.doze(true);
   assert.equal(stageA.dataset.frame, 'idle');
-  drvA.play(false, 'left', 3);
-  clkA.flushByDelay(FRAME_TIME.panicDizzyAt);
+  const tA = drvA.play(false, 'left', 3, 8);
+  assert.equal(tA.counterAt, 2830);
+  clkA.flushByDelay(tA.dizzyAt);
   assert.equal(stageA.dataset.frame, 'dizzy');
 });
 
