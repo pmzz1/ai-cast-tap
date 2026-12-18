@@ -168,6 +168,13 @@ button, a, p, span {
   text-align: left;
   box-shadow: 0 2px 8px rgba(17, 17, 21, 0.04);
   text-wrap: pretty;
+  transition: opacity 0.16s ease;
+}
+
+.cast-section .tk-cast-quote[data-speaker=""] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .cast-section .tk-cast-quote::after {

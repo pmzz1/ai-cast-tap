@@ -39,6 +39,7 @@ test('Suite 1: Static security rules, CSP, >=14px typography floor & 26 cast ass
   const themeJs = fs.readFileSync(path.join(webDir, 'theme.js'), 'utf8');
 
   assert.equal(html.includes('style="'), false, 'Zero inline style attributes in index.html');
+  assert.equal(html.includes('把鼠标移过去'), false, 'Initial tutorial quote removed');
   assert.equal(castJs.includes('innerHTML'), false, 'Zero innerHTML in cast.js');
   assert.equal(hitsJs.includes('innerHTML'), false, 'Zero innerHTML in hits.js');
   assert.equal(themeJs.includes('innerHTML'), false, 'Zero innerHTML in theme.js');

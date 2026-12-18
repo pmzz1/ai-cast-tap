@@ -1,53 +1,87 @@
 # AI Cast Tap · 独立互动角色台
 
-Claude、ChatGPT、Gemini 三角色 24 帧透明立绘互动组件，零外部依赖，开箱即用于任何静态网站或个人主页，同时附带可选的 Node.js 22+ 原生 SQLite 全球点击计数后端。
+Claude、ChatGPT、Gemini 三角色 24 帧透明立绘互动组件。前端零外部依赖，可纯静态直接嵌入任意网页；同时提供零第三方包依赖的 Node.js 22+ 原生 SQLite 全球计数后端。
 
-## 主要特性
+<p align="center">
+  <img src="./docs/demo-gameplay.gif" alt="AI Cast Tap 实机交互演示" width="900">
+</p>
 
-- **24 张透明 WebP 立绘**：每个角色包含 8 个姿态帧（`idle` 待机、`watch` 侧看、`doze` 闭眼打瞌睡、`hit-left` / `hit-right` 左右受击、`dizzy` 晕眩、`panic` 抱头破防、`counter` 反击）。
-- **锤子挥击与物理反馈**：自定义锤子光标与按下挥击态（`hammer-cursor.svg` / `hammer-cursor-down.svg`）、弹性挤压、受击高光、`+1` / `xN!!` 跳字、脚底投影联动与数字弹跳。
-- **三段连击与停手恢复**：
-  - `1–3` 连击：常规受击台词与晕眩星。
-  - `4–7` 连击：二段台词、额侧冒汗与轻晃。
-  - `8+` 连击：切换专属抱头破防帧、高频颤抖与过载反击特效；停手 `2.4s` 后自动恢复。
-- **三人联动与差异化待机**：敲击其中一人时，其余两人从瞌睡中惊醒并转向侧看围观；闲置一段时间后会进入闭眼打瞌睡并飘出 `Z z z`；支持亮色/暗色主题与 `prefers-reduced-motion` 无障碍适配。
+## 24 帧全姿态立绘图鉴
 
-## 快速使用
+每位角色均包含 **8 帧** 透明 WebP 姿态（待机、侧看、瞌睡、左右受击、晕眩、抱头破防、反击），并搭配待机与按下挥击双态锤子光标（`hammer-cursor.svg` / `hammer-cursor-down.svg`）：
 
-### 1. 纯静态方式（无需后端，仅统计本地点击）
+<p align="center">
+  <img src="./docs/pose-atlas.png" alt="24 帧全角色姿态图鉴" width="900">
+</p>
 
-直接把 `web/` 目录下文件部署到任意静态托管（Nginx / Cloudflare Pages / GitHub Pages），或本地预览：
+## 亮色 / 暗色双主题实拍
+
+| 亮色模式（Light） | 暗色模式（Dark） |
+| :---: | :---: |
+| <img src="./docs/light-stage.png" alt="亮色主题实拍" width="440"> | <img src="./docs/dark-stage.png" alt="暗色主题实拍" width="440"> |
+
+## 核心交互与动效机制
+
+| 交互机制 | 具体表现 |
+| --- | --- |
+| **锤子挥击与受击物理** | 悬停切锤子光标，按下切下砸挥击态；受击触发弹性挤压、受击高光、`+1` / `xN!!` 跳字、脚底投影同步形变与数字弹跳 |
+| **三段连击与过载反击** | `1–3` 连击为常规晕眩与台词；`4–7` 连击冒汗轻晃并切二段台词；`8+` 连击切入抱头破防帧、高频颤抖并释放双波纹过载反击；停手 `2.4s` 自动恢复 |
+| **三人跨角色围观联动** | 敲击其中一位角色时，其余两人若在瞌睡会惊醒弹起，向受击者方向微倾并切至侧看帧，首击/升级冒出 `!` / `...` 反应气泡 |
+| **差异化待机与视线跟随** | Claude 优雅微摆、ChatGPT 悬停漂浮、Gemini 偶发双连小跳；鼠标靠近 360px 内轻微跟随前倾；闲置后自动闭眼打瞌睡并飘出 `Z z z` |
+
+## 快速开始
+
+### 1. 纯静态运行（零后端，仅保存本机计数）
+
+直接把 `web/` 目录上传至任意静态托管（GitHub Pages / Cloudflare Pages / Nginx），或本地预览：
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1 -d web
 ```
 
-然后打开 `http://127.0.0.1:8000/`。纯静态模式下 `data-count-endpoint=""`，只保存访问者本机浏览器的 `我的` 点击次数，自动隐藏 `全球` 计数。
+打开 `http://127.0.0.1:8000/`。纯静态模式下 `data-count-endpoint=""`，只保存访问者当前浏览器的 `我的` 点击数并自动隐藏 `全球` 计数。
 
-### 2. 全栈运行（开启 SQLite 全球共享计数）
+### 2. 全栈运行（开启 Node.js 22+ 原生 SQLite 全球计数）
 
-需要 **Node.js >= 22.5.0**（使用内置 `node:sqlite`，零 `npm install` 第三方包）：
+需要 **Node.js >= 22.5.0**（直接调用内置 `node:sqlite`，无需 `npm install`）：
 
 ```sh
 npm start
 ```
 
-默认监听 `http://127.0.0.1:8792/`（可通过 `HOST`、`PORT`、`PUBLIC_ORIGIN`、`DATA_DIR` 环境变量配置）。运行时后端会自动为 `/` 返回的 HTML 注入 `data-count-endpoint="/api/token-hits"`。
+默认监听 `http://127.0.0.1:8792/`，后端返回首页 HTML 时会自动将 `data-count-endpoint` 注入为 `/api/token-hits`。常用环境变量：
 
-也可使用 Docker 启动：
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | 监听地址 |
+| `PORT` | `8792` | 监听端口 |
+| `PUBLIC_ORIGIN` | `http://<HOST>:<PORT>` | 同源写入校验的精确站点 Origin（线上反向代理后务必设为真实域名，如 `https://your.domain.com`） |
+| `DATA_DIR` | `./data` | SQLite 数据库目录（自动生成 `hits.sqlite3` 及 WAL 文件） |
+
+### 3. Docker 与反向代理
 
 ```sh
 docker build -t ai-cast-tap .
 docker run -d --name ai-cast-tap -p 127.0.0.1:8792:8792 -e PUBLIC_ORIGIN=https://your.domain.com -v ./data:/app/data ai-cast-tap
 ```
 
-若静态站点与后端分开放置，可参考 `deploy/nginx-location.conf.example` 将同源的 `/api/token-hits` 反代至本服务。
+若仅需将 `/api/token-hits` 挂载到现有 Nginx 站点下，可参考 [deploy/nginx-location.conf.example](./deploy/nginx-location.conf.example)。
 
-## 目录结构
+### 4. 嵌入现有页面
 
-- `web/`：纯前端资源（`index.html`、`style.css`、`cast.js`、`hits.js`、`theme.js` 与 `assets/` 下 24 张立绘 + 2 个 SVG 光标）。
-- `server/`：Node.js 22 HTTP 服务与 SQLite WAL 存储（UUIDv4 幂等去重、409 冲突拦截、分钟/小时级限速、同源校验）。
-- `tests/`：`node --test` 自动化测试套件。
+可将 `web/` 放到目标站点的 `/tap-widget/` 目录后用 `iframe` 嵌入：
+
+```html
+<iframe src="/tap-widget/" title="AI 角色互动台" style="width:100%;min-height:420px;border:0" loading="lazy"></iframe>
+```
+
+## 测试
+
+```sh
+npm test
+```
+
+内置 `node --test` 套件（`tests/tap.test.js`）覆盖严格 CSP、零内联样式与零 `innerHTML` 校验、`>=14px` 字号下限、24 帧状态机转换，以及 `/api/token-hits` 同源检验、UUIDv4 幂等去重、409 冲突拦截和限速规则。
 
 ## 角色来源与声明
 
