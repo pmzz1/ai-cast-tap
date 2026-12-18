@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { createTapServer } = require('../server/server');
-const { makeSpriteDriver, computeReactionTiming, pickInitialStates, makeLineDeck, REST_STATES } = require('../web/cast.js');
+const { makeSpriteDriver, computeReactionTiming, pickInitialStates, pickNextRestState, makeLineDeck, REST_STATES } = require('../web/cast.js');
 const { validId, monotonic, counterEndpoint, retryAfter } = require('../web/hits.js');
 
 function httpReq({ port, host = '127.0.0.1', method = 'GET', path: reqPath = '/', headers = {}, body = null }) {
@@ -83,6 +83,11 @@ test('Suite 1: Static security rules, CSP, >=14px typography floor & 26 cast ass
 // Suite 2: Sprite driver transitions (24 frames, doze, panic, progressive stun delay & Variant A fallback)
 test('Suite 2: makeSpriteDriver 24-frame pose state machine, random distinct states, line deck & progressive stun cap', () => {
   assert.deepEqual([...pickInitialStates(() => 0.42)].sort(), [...REST_STATES].sort());
+  assert.notEqual(pickNextRestState('doze', () => 0.1, true), 'doze');
+  assert.deepEqual(
+    [0.05, 0.5, 0.95].map((r) => pickNextRestState('doze', () => r, false)).sort(),
+    [...REST_STATES].sort()
+  );
   const deck = makeLineDeck(['A', 'B', 'C']);
   const firstRound = [deck(), deck(), deck()];
   assert.deepEqual([...firstRound].sort(), ['A', 'B', 'C']);
@@ -143,6 +148,19 @@ test('Suite 2: makeSpriteDriver 24-frame pose state machine, random distinct sta
   clkB.flushByDelay(tB.idleAt);
   assert.equal(stageB.dataset.frame, 'idle');
   assert.deepEqual(phasesB, ['hit', 'panic', 'counter', 'idle']);
+
+  const stageShift = makeFakeStage(allPoses);
+  const clkShift = makeFakeTimers();
+  let drvShift;
+  drvShift = makeSpriteDriver(stageShift, clkShift.timers, {
+    afterCounter() { drvShift.setRestPose('doze'); }
+  });
+  drvShift.setRestPose('watch');
+  const tS = drvShift.play(false, 'left', 1, 1);
+  clkShift.flushByDelay(tS.dizzyAt);
+  clkShift.flushByDelay(tS.counterAt);
+  clkShift.flushByDelay(tS.idleAt);
+  assert.equal(stageShift.dataset.frame, 'doze');
 
   // Variant A fallback when explicitly requested
   const stageA = makeFakeStage(allPoses);
