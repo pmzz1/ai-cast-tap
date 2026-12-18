@@ -1,0 +1,14 @@
+{
+  "name": "ai-cast-tap",
+  "version": "1.0.0",
+  "description": "Standalone interactive 3-character AI tap widget (Claude, ChatGPT, Gemini) with 24 pose frames, 3-tier combo reactions, bystander interactions, idle doze, and optional Node.js 22 SQLite global counter.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/tap.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}
